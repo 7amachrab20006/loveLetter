@@ -108,6 +108,11 @@
   const volToggle = $('#volToggle');
   const volDrawer = $('#volDrawer');
   const volSlider = $('#volume');
+  const songLabel = $('#songLabel');
+  if (songLabel && Audio.getSongTitle) {
+    songLabel.textContent = Audio.getSongTitle();
+    musicBtn.title = Audio.getSongTitle() || 'Music on/off';
+  }
 
   musicBtn.addEventListener('click', () => {
     const on = Audio.toggleMusic();

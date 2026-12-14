@@ -1,11 +1,19 @@
 /* ==========================================================================
-   LOVE LETTER 2.0 — WEB AUDIO ENGINE
-   Soft felt-piano + warm ambient pad + non-overlapping interaction SFX.
-   Never initializes or autoplays before explicit user interaction.
+   LOVE LETTER 2.0 — AUDIO ENGINE
+   Supports:
+     1. Local audio file (`LOVE_CONFIG.music.audioFile`)
+     2. YouTube IFrame Player API (`LOVE_CONFIG.music.youtubeId`, e.g. LF13_TQUxLU)
+     3. Automatic warm felt-piano fallback if YouTube is unavailable/blocked
+   Plus non-overlapping Web Audio interaction SFX (never autoplays before gesture).
    ========================================================================== */
 
 window.AudioEngine = (() => {
   'use strict';
+
+  const musicCfg = (window.LOVE_CONFIG && window.LOVE_CONFIG.music) || {};
+  const YOUTUBE_ID = (musicCfg.youtubeId || '').trim();
+  const AUDIO_FILE = (musicCfg.audioFile || '').trim();
+  const ALLOW_PIANO_FALLBACK = musicCfg.fallbackToPiano !== false;
 
   let AC = null;
   let master = null;
@@ -15,16 +23,30 @@ window.AudioEngine = (() => {
   let warmth = null;
   let delay = null;
 
+  let userInteracted = false;
   let musicOn = true;
   let volumeLevel = 0.65;
   let step = 0;
   let nextT = 0;
   let timer = null;
+  let pianoActive = false;
 
-  // Cooldown map to prevent overlapping sound effects
+  // HTML5 Audio File mode
+  let htmlAudio = null;
+  let htmlAudioFade = null;
+
+  // YouTube IFrame API mode
+  let ytPlayer = null;
+  let ytReady = false;
+  let ytFailed = false;
+  let ytPlaying = false;
+  let ytFadeTimer = null;
+  let ytCurrentVol = 0;
+  let ytFallbackTimer = null;
+
   const lastPlayed = Object.create(null);
 
-  // Romantic progression: Am9 -> Fmaj7 -> Cmaj7 -> G6
+  // Fallback romantic progression: Am9 -> Fmaj7 -> Cmaj7 -> G6
   const CHORDS = [
     [220.00, 261.63, 329.63, 493.88],
     [174.61, 220.00, 261.63, 329.63],
@@ -42,57 +64,230 @@ window.AudioEngine = (() => {
     return true;
   }
 
-  function init() {
-    if (AC) {
-      if (AC.state === 'suspended' && !document.hidden) AC.resume();
+  /* ---------- Fallback Synthesized Piano ---------- */
+  function setPianoState(enable) {
+    pianoActive = enable;
+    if (!AC || !musGain || !padGain) return;
+    const active = enable && musicOn;
+    musGain.gain.setTargetAtTime(active ? 0.5 : 0, AC.currentTime, 0.45);
+    padGain.gain.setTargetAtTime(active ? 0.18 : 0, AC.currentTime, 0.55);
+    if (active) nextT = AC.currentTime + 0.12;
+  }
+
+  /* ---------- HTML5 Audio File Mode ---------- */
+  function setupHtmlAudio() {
+    if (!AUDIO_FILE || htmlAudio) return;
+    htmlAudio = new Audio(AUDIO_FILE);
+    htmlAudio.loop = true;
+    htmlAudio.preload = 'auto';
+    htmlAudio.volume = 0;
+  }
+
+  function fadeHtmlAudio(targetVol, pauseAfter = false) {
+    if (!htmlAudio) return;
+    clearInterval(htmlAudioFade);
+    htmlAudioFade = setInterval(() => {
+      const diff = targetVol - htmlAudio.volume;
+      if (Math.abs(diff) < 0.02) {
+        htmlAudio.volume = targetVol;
+        clearInterval(htmlAudioFade);
+        if (pauseAfter && targetVol === 0) htmlAudio.pause();
+        return;
+      }
+      htmlAudio.volume = Math.max(0, Math.min(1, htmlAudio.volume + diff * 0.22));
+    }, 35);
+  }
+
+  /* ---------- YouTube IFrame Player API ---------- */
+  function preloadYouTubeApi() {
+    if (AUDIO_FILE || !YOUTUBE_ID) return;
+    const host = document.getElementById('ytPlayerHost');
+    if (!host) {
+      ytFailed = true;
       return;
     }
-    const Ctx = window.AudioContext || window.webkitAudioContext;
-    if (!Ctx) return;
 
-    AC = new Ctx();
-    master = AC.createGain();
-    master.gain.setValueAtTime(0.0001, AC.currentTime);
-    master.gain.setTargetAtTime(gainCurve(volumeLevel), AC.currentTime, 0.35);
+    const createPlayer = () => {
+      if (ytPlayer || !window.YT || !window.YT.Player) return;
+      try {
+        ytPlayer = new window.YT.Player('ytPlayerHost', {
+          width: '200',
+          height: '200',
+          videoId: YOUTUBE_ID,
+          playerVars: {
+            autoplay: 0,
+            controls: 0,
+            disablekb: 1,
+            fs: 0,
+            iv_load_policy: 3,
+            loop: 1,
+            modestbranding: 1,
+            playlist: YOUTUBE_ID,
+            playsinline: 1,
+            rel: 0
+          },
+          events: {
+            onReady: () => {
+              ytReady = true;
+              ytPlayer.setVolume(0);
+              if (userInteracted && musicOn && !document.hidden) {
+                startYouTubePlayback();
+              }
+            },
+            onStateChange: e => {
+              if (!window.YT || !window.YT.PlayerState) return;
+              if (e.data === window.YT.PlayerState.PLAYING) {
+                ytPlaying = true;
+                clearTimeout(ytFallbackTimer);
+                setPianoState(false);
+              } else if (e.data === window.YT.PlayerState.ENDED && musicOn) {
+                ytPlayer.seekTo(0);
+                ytPlayer.playVideo();
+              }
+            },
+            onError: () => {
+              ytFailed = true;
+              ytPlaying = false;
+              clearTimeout(ytFallbackTimer);
+              if (userInteracted && ALLOW_PIANO_FALLBACK) setPianoState(true);
+            }
+          }
+        });
+      } catch {
+        ytFailed = true;
+        if (userInteracted && ALLOW_PIANO_FALLBACK) setPianoState(true);
+      }
+    };
 
-    warmth = AC.createBiquadFilter();
-    warmth.type = 'lowpass';
-    warmth.frequency.value = 2050;
-    warmth.Q.value = 0.55;
+    if (window.YT && window.YT.Player) {
+      createPlayer();
+      return;
+    }
 
-    delay = AC.createDelay();
-    delay.delayTime.value = 0.38;
-    const fb = AC.createGain();
-    fb.gain.value = 0.28;
-    const wet = AC.createGain();
-    wet.gain.value = 0.34;
+    const prevReady = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = () => {
+      if (typeof prevReady === 'function') prevReady();
+      createPlayer();
+    };
 
-    delay.connect(fb);
-    fb.connect(delay);
-    delay.connect(wet);
-    wet.connect(warmth);
-    warmth.connect(master);
-    master.connect(AC.destination);
+    if (!document.querySelector('script[src*="youtube.com/iframe_api"]')) {
+      const tag = document.createElement('script');
+      tag.src = 'https://www.youtube.com/iframe_api';
+      tag.async = true;
+      tag.onerror = () => {
+        ytFailed = true;
+        if (userInteracted && ALLOW_PIANO_FALLBACK) setPianoState(true);
+      };
+      document.head.append(tag);
+    }
+  }
 
-    musGain = AC.createGain();
-    musGain.gain.setValueAtTime(0.0001, AC.currentTime);
-    if (musicOn) musGain.gain.setTargetAtTime(0.5, AC.currentTime, 0.65);
+  function fadeYouTubeVolume(targetPercent, pauseAfter = false) {
+    if (!ytPlayer || !ytReady || typeof ytPlayer.setVolume !== 'function') return;
+    clearInterval(ytFadeTimer);
+    ytFadeTimer = setInterval(() => {
+      const diff = targetPercent - ytCurrentVol;
+      if (Math.abs(diff) < 2) {
+        ytCurrentVol = targetPercent;
+        ytPlayer.setVolume(Math.round(ytCurrentVol));
+        clearInterval(ytFadeTimer);
+        if (pauseAfter && targetPercent === 0 && typeof ytPlayer.pauseVideo === 'function') {
+          ytPlayer.pauseVideo();
+        }
+        return;
+      }
+      ytCurrentVol += diff * 0.22;
+      ytPlayer.setVolume(Math.round(ytCurrentVol));
+    }, 40);
+  }
 
-    padGain = AC.createGain();
-    padGain.gain.setValueAtTime(0.0001, AC.currentTime);
-    if (musicOn) padGain.gain.setTargetAtTime(0.18, AC.currentTime, 0.9);
+  function startYouTubePlayback() {
+    if (!ytPlayer || !ytReady || ytFailed || !musicOn) return;
+    try {
+      if (typeof ytPlayer.unMute === 'function') ytPlayer.unMute();
+      ytPlayer.playVideo();
+      fadeYouTubeVolume(Math.round(volumeLevel * 100), false);
+    } catch {
+      ytFailed = true;
+      if (ALLOW_PIANO_FALLBACK) setPianoState(true);
+    }
+  }
 
-    sfxGain = AC.createGain();
-    sfxGain.gain.value = 0.85;
+  preloadYouTubeApi();
+  setupHtmlAudio();
 
-    musGain.connect(warmth);
-    musGain.connect(delay);
-    padGain.connect(warmth);
-    sfxGain.connect(warmth);
-    sfxGain.connect(delay);
+  /* ---------- Web Audio Context Initialization (User Gesture Only) ---------- */
+  function init() {
+    userInteracted = true;
 
-    nextT = AC.currentTime + 0.16;
-    timer = setInterval(scheduleLoop, 240);
+    if (!AC) {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (Ctx) {
+        AC = new Ctx();
+        master = AC.createGain();
+        master.gain.setValueAtTime(0.0001, AC.currentTime);
+        master.gain.setTargetAtTime(gainCurve(volumeLevel), AC.currentTime, 0.35);
+
+        warmth = AC.createBiquadFilter();
+        warmth.type = 'lowpass';
+        warmth.frequency.value = 2050;
+        warmth.Q.value = 0.55;
+
+        delay = AC.createDelay();
+        delay.delayTime.value = 0.38;
+        const fb = AC.createGain();
+        fb.gain.value = 0.28;
+        const wet = AC.createGain();
+        wet.gain.value = 0.34;
+
+        delay.connect(fb);
+        fb.connect(delay);
+        delay.connect(wet);
+        wet.connect(warmth);
+        warmth.connect(master);
+        master.connect(AC.destination);
+
+        musGain = AC.createGain();
+        musGain.gain.setValueAtTime(0.0001, AC.currentTime);
+
+        padGain = AC.createGain();
+        padGain.gain.setValueAtTime(0.0001, AC.currentTime);
+
+        sfxGain = AC.createGain();
+        sfxGain.gain.value = 0.85;
+
+        musGain.connect(warmth);
+        musGain.connect(delay);
+        padGain.connect(warmth);
+        sfxGain.connect(warmth);
+        sfxGain.connect(delay);
+
+        nextT = AC.currentTime + 0.16;
+        timer = setInterval(scheduleLoop, 240);
+      }
+    } else if (AC.state === 'suspended' && !document.hidden) {
+      AC.resume();
+    }
+
+    // Start background music from highest priority available source
+    if (musicOn) {
+      if (htmlAudio) {
+        htmlAudio.play().then(() => fadeHtmlAudio(volumeLevel, false)).catch(() => {
+          if (ALLOW_PIANO_FALLBACK) setPianoState(true);
+        });
+      } else if (YOUTUBE_ID && !ytFailed) {
+        if (ytReady) {
+          startYouTubePlayback();
+        } else if (ALLOW_PIANO_FALLBACK && !ytFallbackTimer) {
+          // If YouTube takes >3.5s or is blocked, gracefully start felt piano until YT plays
+          ytFallbackTimer = setTimeout(() => {
+            if (!ytPlaying && musicOn && ALLOW_PIANO_FALLBACK) setPianoState(true);
+          }, 3500);
+        }
+      } else if (ALLOW_PIANO_FALLBACK) {
+        setPianoState(true);
+      }
+    }
   }
 
   function playTone(freq, time, dur, vol, dest, type = 'sine') {
@@ -130,7 +325,7 @@ window.AudioEngine = (() => {
   }
 
   function scheduleLoop() {
-    if (!AC || AC.state !== 'running' || !musicOn || document.hidden) return;
+    if (!AC || AC.state !== 'running' || !musicOn || !pianoActive || document.hidden) return;
     if (nextT < AC.currentTime) nextT = AC.currentTime + 0.08;
 
     const pattern = [0, 1, 2, 1, 3, 2, 1, 2];
@@ -205,26 +400,55 @@ window.AudioEngine = (() => {
     if (AC && master) {
       master.gain.setTargetAtTime(gainCurve(volumeLevel), AC.currentTime, 0.08);
     }
+    if (htmlAudio && musicOn) {
+      fadeHtmlAudio(volumeLevel, false);
+    }
+    if (ytReady && !ytFailed && musicOn) {
+      ytCurrentVol = Math.round(volumeLevel * 100);
+      ytPlayer.setVolume(ytCurrentVol);
+    }
   }
 
   function toggleMusic() {
     musicOn = !musicOn;
     init();
-    if (AC && musGain && padGain) {
-      musGain.gain.setTargetAtTime(musicOn ? 0.5 : 0, AC.currentTime, 0.28);
-      padGain.gain.setTargetAtTime(musicOn ? 0.18 : 0, AC.currentTime, 0.28);
-      if (musicOn) nextT = AC.currentTime + 0.1;
+
+    if (htmlAudio) {
+      if (musicOn) {
+        htmlAudio.play().then(() => fadeHtmlAudio(volumeLevel, false)).catch(() => {});
+      } else {
+        fadeHtmlAudio(0, true);
+      }
+    }
+
+    if (ytReady && !ytFailed) {
+      if (musicOn) {
+        startYouTubePlayback();
+      } else {
+        fadeYouTubeVolume(0, true);
+      }
+    }
+
+    if (pianoActive) {
+      setPianoState(true);
     }
     return musicOn;
   }
 
   document.addEventListener('visibilitychange', () => {
-    if (!AC) return;
-    if (document.hidden && AC.state === 'running') {
-      AC.suspend();
-    } else if (!document.hidden && musicOn && AC.state === 'suspended') {
-      AC.resume();
-      nextT = AC.currentTime + 0.15;
+    if (document.hidden) {
+      if (AC && AC.state === 'running') AC.suspend();
+      if (htmlAudio && !htmlAudio.paused) htmlAudio.pause();
+      if (ytReady && ytPlayer && typeof ytPlayer.pauseVideo === 'function') ytPlayer.pauseVideo();
+    } else if (musicOn && userInteracted) {
+      if (AC && AC.state === 'suspended') {
+        AC.resume();
+        nextT = AC.currentTime + 0.15;
+      }
+      if (htmlAudio) htmlAudio.play().catch(() => {});
+      if (ytReady && !ytFailed && ytPlayer && typeof ytPlayer.playVideo === 'function') {
+        ytPlayer.playVideo();
+      }
     }
   });
 
@@ -233,6 +457,7 @@ window.AudioEngine = (() => {
     setVolume,
     toggleMusic,
     isMusicOn: () => musicOn,
+    getSongTitle: () => musicCfg.title || '',
 
     heartbeat: progress => {
       if (!canPlay('heartbeat', 90)) return;

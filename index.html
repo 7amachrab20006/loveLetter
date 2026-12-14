@@ -60,9 +60,13 @@
       </button>
       <div id="volDrawer" class="vol-drawer" hidden>
         <input id="volume" type="range" min="0" max="100" value="65" aria-label="Volume level">
+        <span id="songLabel" class="song-label" aria-live="polite"></span>
       </div>
     </div>
   </div>
+
+  <!-- Hidden YouTube player container (only activated on user interaction) -->
+  <div id="ytPlayerHost" class="yt-host" aria-hidden="true"></div>
 
   <main>
     <!-- ==================== CHAPTER I: THE HEART EXPERIENCE ==================== -->

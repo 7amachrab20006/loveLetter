@@ -336,7 +336,37 @@ body.mode-sky #bgSky {
 .vol-drawer {
   display: flex;
   align-items: center;
+  gap: 8px;
   padding: 0 10px 0 4px;
+}
+
+.song-label {
+  max-width: 130px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-style: italic;
+  font-size: 13px;
+  color: var(--champagne);
+  opacity: 0.9;
+}
+
+@media (max-width: 480px) {
+  .song-label {
+    display: none;
+  }
+}
+
+.yt-host {
+  position: fixed;
+  bottom: 0;
+  right: 0;
+  width: 200px;
+  height: 200px;
+  opacity: 0.001;
+  pointer-events: none;
+  z-index: -1;
+  overflow: hidden;
 }
 
 .vol-drawer[hidden] {

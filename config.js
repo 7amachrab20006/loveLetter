@@ -4,6 +4,14 @@
    ========================================================================== */
 
 window.LOVE_CONFIG = {
+  /* ---------- Background Music ---------- */
+  music: {
+    title: "Ramy Sabry — Kelma",
+    youtubeId: "LF13_TQUxLU", // https://youtu.be/LF13_TQUxLU
+    audioFile: "", // Optional: put an MP3 file path here (e.g. "assets/kelma.mp3") for ad-free playback
+    fallbackToPiano: true
+  },
+
   /* ---------- Chapter 1: The Heart Experience ---------- */
   heart: {
     intro: "I have something special for you...",
