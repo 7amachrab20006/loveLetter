@@ -1264,6 +1264,12 @@ button:focus-visible, input:focus-visible, [tabindex]:focus-visible {
   display: block;
 }
 
+.polaroid-frame img.fit-contain {
+  object-fit: contain;
+  object-position: center;
+  background: #140f24;
+}
+
 .polaroid-placeholder {
   display: flex;
   flex-direction: column;

@@ -553,6 +553,7 @@
       img.src = item.img;
       img.alt = item.title || item.date || 'Memory';
       img.loading = 'lazy';
+      if (item.fit === 'contain') img.classList.add('fit-contain');
       return img;
     }
     if (item.chatPreview && item.chatPreview.length) {

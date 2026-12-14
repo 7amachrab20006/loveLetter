@@ -84,29 +84,37 @@ window.LOVE_CONFIG = {
         img: "assets/memories/memory-1.jpg"
       },
       {
-        tag: "Together",
+        tag: "Conversation",
         date: "Memory II",
+        title: "A message I’ll always keep",
+        caption: "Words I will never forget—knowing you choose me for who I am means everything to me.",
+        img: "assets/memories/conversation-1.png",
+        fit: "contain"
+      },
+      {
+        tag: "Together",
+        date: "Memory III",
         title: "Little moments on the road",
         caption: "Even ordinary rides feel special when you’re right there with me.",
         img: "assets/memories/memory-2.jpg"
       },
       {
         tag: "Us",
-        date: "Memory III",
+        date: "Memory IV",
         title: "Right beside you",
         caption: "Cozy hoodies, matching quiet energy, and nowhere else I’d rather be.",
         img: "assets/memories/memory-3.jpg"
       },
       {
         tag: "Video Call",
-        date: "Memory IV",
+        date: "Memory V",
         title: "Across the screen",
         caption: "Even from afar, seeing your face on my screen makes everything feel lighter.",
         img: "assets/memories/memory-4.jpg"
       },
       {
         tag: "Snapshot",
-        date: "Memory V",
+        date: "Memory VI",
         title: "Walking side by side",
         caption: "Another day out together that I’ll always keep tucked in my heart.",
         img: "assets/memories/memory-5.jpg"
