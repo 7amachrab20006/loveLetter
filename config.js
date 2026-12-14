@@ -69,44 +69,47 @@ window.LOVE_CONFIG = {
     secret: "One more thing... If I had to live this life a thousand times, I’d search for you in every single one."
   },
 
-  /* ---------- Chapter 4: The Memory Universe (Placeholders — add your real photos & dates) ---------- */
+  /* ---------- Chapter 4: The Memory Universe ---------- */
   memories: {
     eyebrow: "Chapter IV · Our Little Moments",
     title: "The Memory Universe",
     subtitle: "Snapshots, dates, and little moments kept close to my heart",
-    // Add `img: "assets/photo1.jpg"` or a data URI to each entry when ready.
+    // You can edit any date or caption below anytime.
     items: [
       {
-        tag: "Photo Placeholder",
-        date: "Add meaningful date #1",
-        title: "Our first favorite memory",
-        caption: "Add a personal caption here describing how you felt in this moment.",
-        img: ""
+        tag: "Snapshot",
+        date: "Memory I",
+        title: "Looking effortlessly radiant",
+        caption: "A favorite mirror moment—every detail about you takes my breath away.",
+        img: "assets/memories/memory-1.jpg"
       },
       {
-        tag: "Conversation",
-        date: "Add meaningful date #2",
-        title: "A message I’ll always keep",
-        caption: "Place a screenshot of a memorable conversation or write the quote you never want to forget.",
-        chatPreview: [
-          { from: "her", text: "Insert a sweet message she sent you..." },
-          { from: "me", text: "Insert your reply that still makes you smile." }
-        ],
-        img: ""
+        tag: "Together",
+        date: "Memory II",
+        title: "Little moments on the road",
+        caption: "Even ordinary rides feel special when you’re right there with me.",
+        img: "assets/memories/memory-2.jpg"
       },
       {
-        tag: "Special Moment",
-        date: "Add meaningful date #3",
-        title: "The day everything felt brighter",
-        caption: "Write about a little detail from that day—a laugh, a song, or a look you still remember.",
-        img: ""
+        tag: "Us",
+        date: "Memory III",
+        title: "Right beside you",
+        caption: "Cozy hoodies, matching quiet energy, and nowhere else I’d rather be.",
+        img: "assets/memories/memory-3.jpg"
       },
       {
-        tag: "Photo Placeholder",
-        date: "Add meaningful date #4",
-        title: "One of my favorite pictures of us",
-        caption: "Add your favorite photo here along with why this moment means so much to you.",
-        img: ""
+        tag: "Video Call",
+        date: "Memory IV",
+        title: "Across the screen",
+        caption: "Even from afar, seeing your face on my screen makes everything feel lighter.",
+        img: "assets/memories/memory-4.jpg"
+      },
+      {
+        tag: "Snapshot",
+        date: "Memory V",
+        title: "Walking side by side",
+        caption: "Another day out together that I’ll always keep tucked in my heart.",
+        img: "assets/memories/memory-5.jpg"
       }
     ]
   },
