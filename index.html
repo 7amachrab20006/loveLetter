@@ -3,19 +3,26 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#260612">
+  <meta name="theme-color" content="#2B101D">
   <title>A little heart, just for you</title>
-  <meta name="claude:search" content="A romantic interactive gift page. You tap an empty heart until it fills with love, then open a wax-sealed envelope to read a handwritten love letter. Burgundy, cream and rose colours, floating hearts, soft piano music and a hidden surprise. Like a digital valentine or love-letter card.">
+  <meta name="claude:search" content="Love Letter 2.0 — an intimate interactive romantic journey through a growing heart, starry night sky, wax-sealed handwritten letter, polaroid memories, Open When envelopes, a jar full of love notes, future timeline, and infinity finale.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Alex+Brush&family=Caveat:wght@500;600&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
+  <script defer src="config.js"></script>
+  <script defer src="audio.js"></script>
+  <script defer src="particles.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
-  <!-- Layered ambient lighting & particle canvas -->
+  <!-- Layered Romantic Dream & Night Sky Backgrounds -->
   <div id="bg" aria-hidden="true"></div>
-  <div id="bg2" aria-hidden="true"></div>
+  <div id="bgWarm" aria-hidden="true"></div>
+  <div id="bgSky" aria-hidden="true">
+    <span class="nebula nebula-1"></span>
+    <span class="nebula nebula-2"></span>
+  </div>
   <div class="ambient" aria-hidden="true">
     <span class="orb orb-1"></span>
     <span class="orb orb-2"></span>
@@ -24,33 +31,46 @@
   </div>
   <canvas id="fx" aria-hidden="true"></canvas>
 
-  <!-- Audio controller (music toggle + collapsible volume slider) -->
-  <div class="audio-ctrl" id="audioCtrl" role="region" aria-label="Audio controls">
-    <button id="music" class="audio-btn" type="button" aria-label="Turn background music off" aria-pressed="true" title="Music on/off">
-      <svg class="icon-note" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-        <path d="M9 18V6l10-2v12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
-        <circle cx="6.5" cy="18" r="2.5" fill="none" stroke="currentColor" stroke-width="1.7"/>
-        <circle cx="16.5" cy="16" r="2.5" fill="none" stroke="currentColor" stroke-width="1.7"/>
-      </svg>
-      <span class="slash" aria-hidden="true"></span>
-    </button>
-    <button id="volToggle" class="audio-btn audio-btn-sm" type="button" aria-label="Adjust volume" aria-expanded="false" aria-controls="volDrawer" title="Volume">
-      <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
-        <path d="M11 5L6 9H3v6h3l5 4V5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
-        <path d="M15.5 8.5a5 5 0 0 1 0 7M18.2 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
-      </svg>
-    </button>
-    <div id="volDrawer" class="vol-drawer" hidden>
-      <input id="volume" type="range" min="0" max="100" value="65" aria-label="Volume level">
+  <!-- Top Controls: Chapter Trail + Audio Controller -->
+  <div class="top-bar">
+    <div class="chapter-pill-wrap">
+      <button id="chapterToggle" class="glass-pill" type="button" aria-expanded="false" aria-controls="chapterMenu" aria-label="Chapters navigation">
+        <span class="pill-dot" aria-hidden="true">✦</span>
+        <span id="chapterBadge">Chapter I</span>
+      </button>
+      <nav id="chapterMenu" class="chapter-menu" aria-label="Story chapters" hidden>
+        <ol id="chapterList"></ol>
+      </nav>
+    </div>
+
+    <div class="audio-ctrl" id="audioCtrl" role="region" aria-label="Audio controls">
+      <button id="music" class="audio-btn" type="button" aria-label="Turn background music off" aria-pressed="true" title="Music on/off">
+        <svg class="icon-note" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+          <path d="M9 18V6l10-2v12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="6.5" cy="18" r="2.5" fill="none" stroke="currentColor" stroke-width="1.7"/>
+          <circle cx="16.5" cy="16" r="2.5" fill="none" stroke="currentColor" stroke-width="1.7"/>
+        </svg>
+        <span class="slash" aria-hidden="true"></span>
+      </button>
+      <button id="volToggle" class="audio-btn audio-btn-sm" type="button" aria-label="Adjust volume" aria-expanded="false" aria-controls="volDrawer" title="Volume">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+          <path d="M11 5L6 9H3v6h3l5 4V5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+          <path d="M15.5 8.5a5 5 0 0 1 0 7M18.2 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+        </svg>
+      </button>
+      <div id="volDrawer" class="vol-drawer" hidden>
+        <input id="volume" type="range" min="0" max="100" value="65" aria-label="Volume level">
+      </div>
     </div>
   </div>
 
-  <!-- Stage 1: Interactive Heart Filling -->
   <main>
-    <section id="heartStage" class="stage on" aria-label="Fill the heart">
+    <!-- ==================== CHAPTER I: THE HEART EXPERIENCE ==================== -->
+    <section id="heartStage" class="stage on" aria-label="Chapter 1: Fill the heart">
       <header class="stage-head">
-        <span class="eyebrow" aria-hidden="true">✦ For You ✦</span>
+        <span class="eyebrow">✦ Chapter I · For You ✦</span>
         <h1 class="intro" id="intro"></h1>
+        <p class="particle-phrase hide" id="particlePhrase" aria-live="polite"></p>
       </header>
 
       <div class="mid">
@@ -60,45 +80,41 @@
             <svg viewBox="0 0 100 92" aria-hidden="true">
               <defs>
                 <linearGradient id="gr" x1="0" y1="0" x2="0.2" y2="1">
-                  <stop offset="0%" stop-color="#ff8aa1"/>
-                  <stop offset="45%" stop-color="#e0264a"/>
-                  <stop offset="100%" stop-color="#7c0c27"/>
+                  <stop offset="0%" stop-color="#F8DCE5"/>
+                  <stop offset="28%" stop-color="#E8A1B5"/>
+                  <stop offset="68%" stop-color="#c9294e"/>
+                  <stop offset="100%" stop-color="#6b1230"/>
                 </linearGradient>
                 <linearGradient id="rimGr" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0%" stop-color="#f7e2be"/>
-                  <stop offset="50%" stop-color="#f7cfd3"/>
-                  <stop offset="100%" stop-color="#e6b08a"/>
+                  <stop offset="0%" stop-color="#D9B77E"/>
+                  <stop offset="50%" stop-color="#F8DCE5"/>
+                  <stop offset="100%" stop-color="#D9B77E"/>
                 </linearGradient>
                 <linearGradient id="sheenGr" x1="0" y1="0" x2="0.8" y2="1">
-                  <stop offset="0%" stop-color="rgba(255,255,255,0.34)"/>
-                  <stop offset="60%" stop-color="rgba(255,255,255,0.03)"/>
-                  <stop offset="100%" stop-color="rgba(255,255,255,0)"/>
+                  <stop offset="0%" stop-color="rgba(255,245,235,0.4)"/>
+                  <stop offset="60%" stop-color="rgba(255,245,235,0.04)"/>
+                  <stop offset="100%" stop-color="rgba(255,245,235,0)"/>
                 </linearGradient>
                 <clipPath id="hc">
                   <path d="M50 86C10 56 2 31 18 14.5 32 1 47 10.5 50 22.5 53 10.5 68 1 82 14.5 98 31 90 56 50 86Z"/>
                 </clipPath>
               </defs>
 
-              <!-- Empty glass heart base -->
               <path d="M50 86C10 56 2 31 18 14.5 32 1 47 10.5 50 22.5 53 10.5 68 1 82 14.5 98 31 90 56 50 86Z"
-                    fill="rgba(255,214,224,0.07)"/>
+                    fill="rgba(248,220,229,0.07)"/>
 
-              <!-- Liquid love fill with animated wave surface -->
               <g clip-path="url(#hc)">
                 <g id="fillG" style="transform:translateY(92px)">
-                  <path id="waveBack" class="wave-back"
+                  <path class="wave-back"
                         d="M-60 4 Q-45 -1 -30 4 T0 4 T30 4 T60 4 T90 4 T120 4 T150 4 L150 110 L-60 110 Z"
-                        fill="rgba(255,155,176,0.35)"/>
-                  <path id="waveFront" class="wave-front"
+                        fill="rgba(232,161,181,0.36)"/>
+                  <path class="wave-front"
                         d="M-60 4 Q-45 0 -30 4 T0 4 T30 4 T60 4 T90 4 T120 4 T150 4 L150 110 L-60 110 Z"
                         fill="url(#gr)"/>
                 </g>
               </g>
 
-              <!-- Soft inner glass reflection -->
               <path d="M23 19 C16 26 18 37 25 46" fill="none" stroke="url(#sheenGr)" stroke-width="3" stroke-linecap="round"/>
-
-              <!-- Champagne-rose outer contour -->
               <path d="M50 86C10 56 2 31 18 14.5 32 1 47 10.5 50 22.5 53 10.5 68 1 82 14.5 98 31 90 56 50 86Z"
                     fill="none" stroke="url(#rimGr)" stroke-width="1.65" stroke-linejoin="round"/>
             </svg>
@@ -122,13 +138,47 @@
 
       <div class="stage-foot">
         <p class="hint" id="hint" aria-live="polite"></p>
-        <button class="btn hide" id="openBtn" type="button">Open your little surprise 💌</button>
+        <button class="btn hide" id="toSkyBtn" type="button">Look up at our sky ✨</button>
       </div>
     </section>
 
-    <!-- Stage 2: Wax-Sealed Envelope & Handwritten Letter -->
-    <section id="letterStage" class="stage" aria-label="Love letter">
-      <div class="wrap">
+    <!-- ==================== CHAPTER II: MAGICAL UNIVERSE (SHOOTING STARS) ==================== -->
+    <section id="skyStage" class="stage" aria-label="Chapter 2: Shooting stars">
+      <div class="stage-inner sky-layout">
+        <header class="chapter-head">
+          <span class="eyebrow" id="skyEyebrow"></span>
+          <h2 class="chapter-title" id="skyTitle"></h2>
+          <p class="chapter-sub" id="skyHint"></p>
+        </header>
+
+        <div class="constellation" id="constellation" role="region" aria-label="Interactive constellation">
+          <svg class="const-lines" id="constLines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
+          <div id="starNodes"></div>
+        </div>
+
+        <div class="star-card" id="starCard" aria-live="polite">
+          <span class="star-card-tag" id="starCardTag">Tap a star</span>
+          <p class="star-card-msg" id="starCardMsg">Each glowing star holds something I love about you.</p>
+          <span class="star-progress" id="starProgress">0 of 6 stars lit</span>
+        </div>
+
+        <div class="sky-wish hide" id="skyWishBox">
+          <p class="wish-quote" id="skyFinalWish"></p>
+        </div>
+
+        <div class="stage-actions">
+          <button class="btn" id="toLetterBtn" type="button">Open your letter 💌</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== CHAPTER III: THE CINEMATIC LOVE LETTER ==================== -->
+    <section id="letterStage" class="stage" aria-label="Chapter 3: The Love Letter">
+      <div class="stage-inner">
+        <header class="chapter-head compact">
+          <span class="eyebrow" id="letterEyebrow"></span>
+        </header>
+
         <div class="env-stage" id="envStage">
           <div class="env" id="env">
             <div class="env-shadow" aria-hidden="true"></div>
@@ -141,34 +191,32 @@
             </div>
             <div class="front" aria-hidden="true"></div>
             <div class="flap" aria-hidden="true"></div>
-            <button class="seal" id="seal" type="button" aria-label="Break the heart wax seal and open the letter">
+            <button class="seal" id="seal" type="button" aria-label="Break the burgundy heart wax seal and open the letter">
               <svg viewBox="0 0 80 80" width="76" height="76" aria-hidden="true">
                 <defs>
-                  <radialGradient id="waxGr" cx="35%" cy="30%" r="70%">
-                    <stop offset="0%" stop-color="#f05a74"/>
-                    <stop offset="55%" stop-color="#b81739"/>
-                    <stop offset="100%" stop-color="#6b0a20"/>
+                  <radialGradient id="waxGr" cx="35%" cy="30%" r="72%">
+                    <stop offset="0%" stop-color="#8f1e42"/>
+                    <stop offset="55%" stop-color="#5c1028"/>
+                    <stop offset="100%" stop-color="#2B101D"/>
                   </radialGradient>
                   <linearGradient id="waxRim" x1="0" y1="0" x2="1" y2="1">
-                    <stop offset="0%" stop-color="#f7dcb2"/>
-                    <stop offset="100%" stop-color="#b87a4a"/>
+                    <stop offset="0%" stop-color="#D9B77E"/>
+                    <stop offset="100%" stop-color="#9e7442"/>
                   </linearGradient>
                 </defs>
-                <!-- Organic sculpted wax seal silhouette -->
-                <path d="M40 7 C49 6 57 10 64 15 C71 21 74 30 73 40 C74 50 69 60 61 66 C54 72 47 74 39 73 C30 74 22 70 16 64 C9 57 6 48 7 39 C6 29 11 20 18 14 C25 9 32 7 40 7 Z"
-                      fill="url(#waxGr)" stroke="rgba(255,215,220,0.35)" stroke-width="1.2"/>
-                <circle cx="40" cy="40" r="24" fill="none" stroke="rgba(247,220,178,0.42)" stroke-width="1"/>
-                <!-- Embossed heart -->
-                <path d="M40 53 C28 44 25 36 30 30.5 C34.5 26 39 29 40 33 C41 29 45.5 26 50 30.5 C55 36 52 44 40 53 Z"
-                      fill="rgba(255,225,230,0.22)" stroke="url(#waxRim)" stroke-width="1.5" stroke-linejoin="round"/>
+                <!-- Heart-shaped burgundy wax seal -->
+                <path d="M40 72 C14 54 7 35 16 20 C24 8 36 13 40 22 C44 13 56 8 64 20 C73 35 66 54 40 72 Z"
+                      fill="url(#waxGr)" stroke="rgba(217,183,126,0.45)" stroke-width="1.3"/>
+                <path d="M40 56 C25 45 20 34 25 26 C30 20 37 23 40 29 C43 23 50 20 55 26 C60 34 55 45 40 56 Z"
+                      fill="rgba(248,220,229,0.14)" stroke="url(#waxRim)" stroke-width="1.35" stroke-linejoin="round"/>
               </svg>
             </button>
           </div>
-          <p class="tapme" id="tapme">Tap the wax seal, my love</p>
+          <p class="tapme" id="tapme"></p>
         </div>
 
         <article class="paper hide" id="paper" aria-label="Handwritten love letter">
-          <div class="paper-ornament top" aria-hidden="true">❦</div>
+          <div class="paper-ornament" aria-hidden="true">❦</div>
           <div id="lt"></div>
           <div class="paper-sig hide" id="paperSig"></div>
           <div class="paper-controls" id="paperControls">
@@ -176,7 +224,7 @@
           </div>
         </article>
 
-        <div class="after hide" id="after">
+        <div class="letter-after hide" id="letterAfter">
           <div class="secret-box">
             <button id="gift" class="gift-btn" type="button" aria-label="Open a hidden message">
               <span class="gift-icon" aria-hidden="true">✦ 💌 ✦</span>
@@ -188,49 +236,193 @@
             </div>
           </div>
 
-          <section class="pieces" aria-label="Memories">
-            <h2>Little pieces of us</h2>
-            <p class="pieces-sub">Moments kept close to my heart</p>
-            <div class="cards" id="cards"></div>
-          </section>
+          <div class="stage-actions">
+            <button class="btn" id="toMemoriesBtn" type="button">Walk through our memories →</button>
+          </div>
+        </div>
+      </div>
+    </section>
 
-          <button class="btn" id="contBtn" type="button">I’ve read it all ♡</button>
+    <!-- ==================== CHAPTER IV: THE MEMORY UNIVERSE ==================== -->
+    <section id="memoriesStage" class="stage" aria-label="Chapter 4: Our Little Moments">
+      <div class="stage-inner">
+        <header class="chapter-head">
+          <span class="eyebrow" id="memEyebrow"></span>
+          <h2 class="chapter-title" id="memTitle"></h2>
+          <p class="chapter-sub" id="memSubtitle"></p>
+        </header>
+
+        <div class="polaroid-grid" id="memoryGrid"></div>
+
+        <div class="stage-actions">
+          <button class="btn" id="toOpenWhenBtn" type="button">Letters for when you need me →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== CHAPTER V: OPEN WHEN... SECRET LETTERS ==================== -->
+    <section id="openWhenStage" class="stage" aria-label="Chapter 5: Open When letters">
+      <div class="stage-inner">
+        <header class="chapter-head">
+          <span class="eyebrow" id="owEyebrow"></span>
+          <h2 class="chapter-title" id="owTitle"></h2>
+          <p class="chapter-sub" id="owSubtitle"></p>
+        </header>
+
+        <div class="ow-grid" id="owGrid"></div>
+
+        <div class="stage-actions">
+          <button class="btn" id="toJarBtn" type="button">Open our jar of love →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== CHAPTER VI: THE JAR FULL OF LOVE ==================== -->
+    <section id="jarStage" class="stage" aria-label="Chapter 6: The Jar Full of Love">
+      <div class="stage-inner jar-layout">
+        <header class="chapter-head">
+          <span class="eyebrow" id="jarEyebrow"></span>
+          <h2 class="chapter-title" id="jarTitle"></h2>
+          <p class="chapter-sub" id="jarSubtitle"></p>
+        </header>
+
+        <div class="jar-scene">
+          <button id="jarBtn" class="jar-btn" type="button" aria-label="Pick a folded love note from the glass jar">
+            <svg class="jar-svg" viewBox="0 0 220 270" aria-hidden="true">
+              <defs>
+                <linearGradient id="jarGlass" x1="0" y1="0" x2="1" y2="0.4">
+                  <stop offset="0%" stop-color="rgba(255,245,235,0.28)"/>
+                  <stop offset="22%" stop-color="rgba(248,220,229,0.08)"/>
+                  <stop offset="78%" stop-color="rgba(232,161,181,0.1)"/>
+                  <stop offset="100%" stop-color="rgba(217,183,126,0.26)"/>
+                </linearGradient>
+                <linearGradient id="jarLid" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stop-color="#b88e52"/>
+                  <stop offset="50%" stop-color="#f2d7a4"/>
+                  <stop offset="100%" stop-color="#9e743c"/>
+                </linearGradient>
+                <clipPath id="jarClip">
+                  <path d="M52 68 Q40 80 40 105 L40 224 Q40 248 66 248 L154 248 Q180 248 180 224 L180 105 Q180 80 168 68 Z"/>
+                </clipPath>
+              </defs>
+
+              <!-- Lid & neck -->
+              <rect x="64" y="18" width="92" height="24" rx="7" fill="url(#jarLid)"/>
+              <rect x="60" y="38" width="100" height="12" rx="5" fill="rgba(217,183,126,0.75)"/>
+              <path d="M68 50 L152 50 L166 68 L54 68 Z" fill="rgba(255,245,235,0.16)" stroke="rgba(217,183,126,0.5)" stroke-width="1.2"/>
+
+              <!-- Floating folded notes & glowing hearts inside glass -->
+              <g id="jarContents" clip-path="url(#jarClip)"></g>
+
+              <!-- Glass body & specular reflections -->
+              <path d="M52 68 Q40 80 40 105 L40 224 Q40 248 66 248 L154 248 Q180 248 180 224 L180 105 Q180 80 168 68 Z"
+                    fill="url(#jarGlass)" stroke="rgba(248,220,229,0.52)" stroke-width="2"/>
+              <path d="M55 96 L55 218" stroke="rgba(255,245,235,0.34)" stroke-width="4" stroke-linecap="round"/>
+              <path d="M164 108 L164 210" stroke="rgba(217,183,126,0.22)" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+          </button>
+
+          <div class="jar-note-panel">
+            <div class="folded-note" id="jarNoteCard" aria-live="polite">
+              <span class="note-badge" id="jarCounter">0 of 20 notes opened</span>
+              <p class="note-text" id="jarNoteText">Tap the jar to pull out a note made just for you.</p>
+            </div>
+            <button class="btn btn-gold" id="pickNoteBtn" type="button">Pull a note from the jar ♡</button>
+          </div>
+        </div>
+
+        <div class="stage-actions">
+          <button class="btn" id="toFutureBtn" type="button">Look ahead with me →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== CHAPTER VII: OUR FUTURE TOGETHER ==================== -->
+    <section id="futureStage" class="stage" aria-label="Chapter 7: Our Future Together">
+      <div class="stage-inner">
+        <header class="chapter-head">
+          <span class="eyebrow" id="futureEyebrow"></span>
+          <h2 class="chapter-title" id="futureTitle"></h2>
+          <p class="chapter-sub" id="futureSubtitle"></p>
+        </header>
+
+        <div class="timeline" id="futureTimeline"></div>
+
+        <div class="stage-actions">
+          <button class="btn" id="toFinalBtn" type="button">One final chapter... ♡</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== CHAPTER VIII: THE FINAL SURPRISE ==================== -->
+    <section id="finalStage" class="stage final-stage" aria-label="Chapter 8: The Final Surprise">
+      <div class="stage-inner final-inner">
+        <span class="eyebrow" id="finalEyebrow"></span>
+
+        <div class="infinity-wrap" id="infinityWrap">
+          <svg class="infinity-svg" viewBox="0 0 320 140" aria-hidden="true">
+            <defs>
+              <linearGradient id="infGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#D9B77E"/>
+                <stop offset="50%" stop-color="#E8A1B5"/>
+                <stop offset="100%" stop-color="#D9B77E"/>
+              </linearGradient>
+              <filter id="infGlow" x="-20%" y="-20%" width="140%" height="140%">
+                <feGaussianBlur stdDeviation="3.5" result="blur"/>
+                <feMerge>
+                  <feMergeNode in="blur"/>
+                  <feMergeNode in="SourceGraphic"/>
+                </feMerge>
+              </filter>
+            </defs>
+            <!-- Smooth lemniscate infinity loop -->
+            <path id="infinityPath"
+                  d="M160 70 C196 20 280 20 280 70 C280 120 196 120 160 70 C124 20 40 20 40 70 C40 120 124 120 160 70 Z"
+                  fill="none" stroke="url(#infGrad)" stroke-width="3" stroke-linecap="round" filter="url(#infGlow)"/>
+            <g id="infHearts"></g>
+          </svg>
+        </div>
+
+        <h2 class="final-loop-text" id="finalLoopLine"></h2>
+
+        <button class="btn" id="finalRevealBtn" type="button"></button>
+
+        <div class="final-secret hide" id="finalSecretBox" aria-live="polite">
+          <p class="final-secret-msg" id="finalSecretMsg"></p>
+          <p class="final-closing hide" id="finalClosing"></p>
+          <div class="final-heart hide" id="finalHeart" aria-hidden="true">❤️</div>
+          <div class="final-actions hide" id="finalActions">
+            <button class="btn btn-ghost" id="againLetterBtn" type="button">Read the letter again ♡</button>
+            <button class="btn btn-ghost" id="replayAllBtn" type="button">Begin from the heart</button>
+          </div>
         </div>
       </div>
     </section>
   </main>
 
-  <!-- Stage 3: Romantic Constellation Finale -->
-  <section id="final" aria-label="Closing message">
-    <div class="final-emblem" aria-hidden="true">
-      <svg viewBox="0 0 120 110" width="96" height="88">
-        <defs>
-          <linearGradient id="finGr" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#f7e2be"/>
-            <stop offset="50%" stop-color="#ff8aa1"/>
-            <stop offset="100%" stop-color="#e0264a"/>
-          </linearGradient>
-        </defs>
-        <circle cx="60" cy="54" r="46" fill="none" stroke="rgba(247,226,190,0.22)" stroke-width="1" stroke-dasharray="3 5"/>
-        <path d="M60 88 C24 62 17 40 31 25 C43 12 57 21 60 32 C63 21 77 12 89 25 C103 40 96 62 60 88 Z"
-              fill="rgba(224,38,74,0.18)" stroke="url(#finGr)" stroke-width="1.8" stroke-linejoin="round"/>
-      </svg>
+  <!-- Modal: Expandable Memory Photograph / Conversation -->
+  <div id="lightbox" class="modal hide" role="dialog" aria-modal="true" aria-label="Memory details">
+    <button id="lbClose" class="modal-close" type="button" aria-label="Close memory">×</button>
+    <div class="modal-card lb-card">
+      <div id="lbMedia" class="lb-media"></div>
+      <div class="lb-info">
+        <span class="lb-date" id="lbDate"></span>
+        <h3 class="lb-title" id="lbTitle"></h3>
+        <p class="lb-caption" id="lbCap"></p>
+      </div>
     </div>
-    <h2 id="finalMsg"></h2>
-    <p class="final-sub" id="finalSub"></p>
-    <div class="final-actions">
-      <button class="btn" id="again" type="button">Read it again, my love ♡</button>
-      <button class="btn btn-ghost" id="replayHeart" type="button">Fill the heart again</button>
-    </div>
-  </section>
+  </div>
 
-  <!-- Lightbox for memory photographs -->
-  <div id="lightbox" class="lightbox hide" role="dialog" aria-modal="true" aria-label="Memory photograph">
-    <button id="lbClose" class="lb-close" type="button" aria-label="Close photograph">×</button>
-    <figure class="lb-frame">
-      <img id="lbImg" alt="">
-      <figcaption id="lbCap"></figcaption>
-    </figure>
+  <!-- Modal: Open When... Letter Reader -->
+  <div id="openWhenModal" class="modal hide" role="dialog" aria-modal="true" aria-labelledby="owModalTitle">
+    <button id="owClose" class="modal-close" type="button" aria-label="Close letter">×</button>
+    <article class="ow-letter-sheet" id="owSheet">
+      <div class="ow-letter-heart" aria-hidden="true">♥</div>
+      <span class="ow-letter-tag" id="owModalTitle"></span>
+      <p class="ow-salutation" id="owSalutation"></p>
+      <p class="ow-body" id="owBody"></p>
+      <p class="ow-closing" id="owClosing"></p>
+    </article>
   </div>
 </body>
 </html>
